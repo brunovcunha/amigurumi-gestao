@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.udia.amigurumi.ui.products.ProductViewModel
+import com.udia.amigurumi.ui.products.ProductsScreen
 
 private enum class Aba(val titulo: String, val icone: ImageVector, val vazio: String) {
     INICIO("Início", Icons.Filled.Home, "O resumo do negócio vai aparecer aqui."),
@@ -30,7 +32,7 @@ private enum class Aba(val titulo: String, val icone: ImageVector, val vazio: St
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App() {
+fun App(productVm: ProductViewModel) {
     // rememberSaveable mantém a tela escolhida ao girar o celular
     var aba by rememberSaveable { mutableStateOf(Aba.INICIO) }
     var configuracoes by rememberSaveable { mutableStateOf(false) }
@@ -66,6 +68,10 @@ fun App() {
             }
         }
     ) { espaco ->
+        if (aba == Aba.PRODUTOS && !configuracoes) {
+            ProductsScreen(productVm, Modifier.padding(espaco))
+            return@Scaffold
+        }
         Column(
             modifier = Modifier.fillMaxSize().padding(espaco).padding(32.dp),
             verticalArrangement = Arrangement.Center,
