@@ -26,18 +26,24 @@ import com.udia.amigurumi.ui.formatDateTime
 import com.udia.amigurumi.ui.formatMoney
 import com.udia.amigurumi.ui.parseMoney
 import com.udia.amigurumi.ui.products.ProductImage
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SalesScreen(vm: SaleViewModel, modifier: Modifier = Modifier) {
     val products by vm.products.collectAsState()
     val cart by vm.cart.collectAsState()
     val discountText by vm.discount.collectAsState()
     val customer by vm.customer.collectAsState()
+    val saleDay by vm.saleDay.collectAsState()
     val payment by vm.payment.collectAsState()
     val sales by vm.recentSales.collectAsState()
     val message by vm.message.collectAsState()
     var picking by rememberSaveable { mutableStateOf(false) }
+    var pickingDate by remember { mutableStateOf(false) }
     var toCancel by remember { mutableStateOf<Sale?>(null) }
     val snackbar = remember { SnackbarHostState() }
 
@@ -76,6 +82,14 @@ fun SalesScreen(vm: SaleViewModel, modifier: Modifier = Modifier) {
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        val label = saleDay?.let { LocalDate.ofEpochDay(it).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) } ?: "hoje"
+                        Text("Data da venda: $label", Modifier.weight(1f))
+                        if (saleDay != null) TextButton({ vm.saleDay.value = null }) { Text("Usar hoje") }
+                        TextButton({ pickingDate = true }) { Text("Alterar") }
+                    }
                 }
                 item {
                     OutlinedTextField(
@@ -119,6 +133,29 @@ fun SalesScreen(vm: SaleViewModel, modifier: Modifier = Modifier) {
     }
 
     if (picking) ProductPicker(products, onPick = { vm.add(it); picking = false }, onDismiss = { picking = false })
+
+    if (pickingDate) {
+        val todayUtc = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = saleDay?.let { LocalDate.ofEpochDay(it).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() } ?: todayUtc,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayUtc
+            }
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickingDate = false },
+            confirmButton = {
+                TextButton({
+                    state.selectedDateMillis?.let { ms ->
+                        val day = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                        vm.saleDay.value = if (day == LocalDate.now()) null else day.toEpochDay()
+                    }
+                    pickingDate = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton({ pickingDate = false }) { Text("Cancelar") } }
+        ) { DatePicker(state) }
+    }
 
     toCancel?.let { s ->
         AlertDialog(

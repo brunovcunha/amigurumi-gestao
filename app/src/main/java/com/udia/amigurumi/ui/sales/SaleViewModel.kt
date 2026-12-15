@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 class SaleViewModel(app: Application) : AndroidViewModel(app) {
     private val db = AppDatabase.get(app)
@@ -30,6 +33,7 @@ class SaleViewModel(app: Application) : AndroidViewModel(app) {
     val cart = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val discount = MutableStateFlow("")
     val customer = MutableStateFlow("")
+    val saleDay = MutableStateFlow<Long?>(null) // dia escolhido (epochDay); null = hoje
     val payment = MutableStateFlow(PaymentMethod.DINHEIRO)
     val message = MutableStateFlow<String?>(null)
 
@@ -46,10 +50,15 @@ class SaleViewModel(app: Application) : AndroidViewModel(app) {
     fun confirm(lines: List<CartLine>, discountCents: Long) {
         viewModelScope.launch {
             try {
-                saleDao.registerSale(lines, discountCents, payment.value, customer.value)
+                // Dia escolhido + hora atual, para manter a ordem natural das vendas do dia
+                val date = saleDay.value?.let {
+                    LocalDate.ofEpochDay(it).atTime(LocalTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                }
+                saleDao.registerSale(lines, discountCents, payment.value, customer.value, date)
                 cart.value = emptyMap()
                 discount.value = ""
                 customer.value = ""
+                saleDay.value = null
                 message.value = "Venda registrada!"
             } catch (e: IllegalStateException) {
                 message.value = e.message

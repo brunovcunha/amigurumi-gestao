@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
 
 data class CartLine(val productId: Long, val quantity: Int)
 
+data class TopProduct(val productName: String, val quantity: Int)
+
 @Dao
 interface SaleDao {
     @Query("SELECT * FROM sale ORDER BY date DESC")
@@ -16,6 +18,21 @@ interface SaleDao {
     // Vendas dentro de um período: de (inclusive) até (exclusive), em milissegundos
     @Query("SELECT * FROM sale WHERE date >= :from AND date < :to ORDER BY date DESC")
     fun observeSalesBetween(from: Long, to: Long): Flow<List<Sale>>
+
+    @Query("SELECT * FROM sale WHERE status = 'COMPLETED' ORDER BY date DESC LIMIT :limit")
+    fun observeRecentCompleted(limit: Int): Flow<List<Sale>>
+
+    // Custo dos produtos das vendas concluídas no período (para o lucro bruto)
+    @Query("""SELECT COALESCE(SUM(si.unitCost * si.quantity), 0) FROM sale_item si
+        JOIN sale s ON s.id = si.saleId
+        WHERE s.status = 'COMPLETED' AND s.date >= :from AND s.date < :to""")
+    fun observeCost(from: Long, to: Long): Flow<Long>
+
+    @Query("""SELECT si.productName AS productName, SUM(si.quantity) AS quantity FROM sale_item si
+        JOIN sale s ON s.id = si.saleId
+        WHERE s.status = 'COMPLETED' AND s.date >= :from AND s.date < :to
+        GROUP BY si.productId ORDER BY quantity DESC LIMIT 5""")
+    fun observeTopProducts(from: Long, to: Long): Flow<List<TopProduct>>
 
     @Query("SELECT * FROM sale_item WHERE saleId = :saleId")
     suspend fun items(saleId: Long): List<SaleItem>
@@ -43,7 +60,7 @@ interface SaleDao {
     // Qualquer erro dentro da transação desfaz tudo
     @Transaction
     suspend fun registerSale(
-        lines: List<CartLine>, discount: Long, payment: PaymentMethod, customerName: String? = null
+        lines: List<CartLine>, discount: Long, payment: PaymentMethod, customerName: String? = null, date: Long? = null
     ): Long {
         require(lines.isNotEmpty()) { "A venda não tem produtos" }
         val items = lines.map { line ->
@@ -56,10 +73,11 @@ interface SaleDao {
                 subtotal = p.salePrice * line.quantity
             )
         }
+        require(date == null || date <= System.currentTimeMillis()) { "A data da venda não pode ser futura" }
         val gross = items.sumOf { it.subtotal }
         require(discount in 0..gross) { "Desconto inválido" }
         val saleId = insertSale(
-            Sale(date = System.currentTimeMillis(), totalAmount = gross - discount,
+            Sale(date = date ?: System.currentTimeMillis(), totalAmount = gross - discount,
                 discount = discount, paymentMethod = payment,
                 customerName = customerName?.trim()?.takeIf { it.isNotEmpty() })
         )

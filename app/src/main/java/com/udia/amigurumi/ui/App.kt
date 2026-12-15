@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.udia.amigurumi.ui.dashboard.DashboardScreen
+import com.udia.amigurumi.ui.dashboard.DashboardViewModel
 import com.udia.amigurumi.ui.history.HistoryScreen
 import com.udia.amigurumi.ui.history.HistoryViewModel
 import com.udia.amigurumi.ui.products.ProductViewModel
@@ -36,7 +38,7 @@ private enum class Aba(val titulo: String, val icone: ImageVector, val vazio: St
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(productVm: ProductViewModel, saleVm: SaleViewModel, historyVm: HistoryViewModel) {
+fun App(productVm: ProductViewModel, saleVm: SaleViewModel, historyVm: HistoryViewModel, dashboardVm: DashboardViewModel) {
     // rememberSaveable mantém a tela escolhida ao girar o celular
     var aba by rememberSaveable { mutableStateOf(Aba.INICIO) }
     var configuracoes by rememberSaveable { mutableStateOf(false) }
@@ -78,6 +80,10 @@ fun App(productVm: ProductViewModel, saleVm: SaleViewModel, historyVm: HistoryVi
         }
         if (aba == Aba.VENDAS && !configuracoes) {
             SalesScreen(saleVm, Modifier.padding(espaco))
+            return@Scaffold
+        }
+        if (aba == Aba.INICIO && !configuracoes) {
+            DashboardScreen(dashboardVm, Modifier.padding(espaco))
             return@Scaffold
         }
         if (aba == Aba.HISTORICO && !configuracoes) {
