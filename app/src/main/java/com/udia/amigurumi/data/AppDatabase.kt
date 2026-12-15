@@ -12,6 +12,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 abstract class AppDatabase : RoomDatabase() {
     abstract fun productDao(): ProductDao
     abstract fun saleDao(): SaleDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         // Versão 2: nome do cliente na venda. Os dados já salvos são mantidos.

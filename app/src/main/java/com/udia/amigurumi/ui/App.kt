@@ -25,6 +25,8 @@ import com.udia.amigurumi.ui.dashboard.DashboardViewModel
 import com.udia.amigurumi.ui.history.HistoryScreen
 import com.udia.amigurumi.ui.history.HistoryViewModel
 import com.udia.amigurumi.ui.products.ProductViewModel
+import com.udia.amigurumi.ui.settings.BackupViewModel
+import com.udia.amigurumi.ui.settings.SettingsScreen
 import com.udia.amigurumi.ui.products.ProductsScreen
 import com.udia.amigurumi.ui.sales.SaleViewModel
 import com.udia.amigurumi.ui.sales.SalesScreen
@@ -38,7 +40,7 @@ private enum class Aba(val titulo: String, val icone: ImageVector, val vazio: St
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun App(productVm: ProductViewModel, saleVm: SaleViewModel, historyVm: HistoryViewModel, dashboardVm: DashboardViewModel) {
+fun App(productVm: ProductViewModel, saleVm: SaleViewModel, historyVm: HistoryViewModel, dashboardVm: DashboardViewModel, backupVm: BackupViewModel) {
     // rememberSaveable mantém a tela escolhida ao girar o celular
     var aba by rememberSaveable { mutableStateOf(Aba.INICIO) }
     var configuracoes by rememberSaveable { mutableStateOf(false) }
@@ -74,6 +76,20 @@ fun App(productVm: ProductViewModel, saleVm: SaleViewModel, historyVm: HistoryVi
             }
         }
     ) { espaco ->
+        if (configuracoes) {
+            SettingsScreen(
+                vm = backupVm,
+                // Depois de restaurar, o carrinho antigo pode apontar para produtos que mudaram
+                onRestored = {
+                    saleVm.cart.value = emptyMap()
+                    saleVm.discount.value = ""
+                    saleVm.customer.value = ""
+                    saleVm.saleDay.value = null
+                },
+                modifier = Modifier.padding(espaco)
+            )
+            return@Scaffold
+        }
         if (aba == Aba.PRODUTOS && !configuracoes) {
             ProductsScreen(productVm, Modifier.padding(espaco))
             return@Scaffold
