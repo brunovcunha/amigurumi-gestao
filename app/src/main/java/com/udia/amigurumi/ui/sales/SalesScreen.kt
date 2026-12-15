@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,7 @@ fun SalesScreen(vm: SaleViewModel, modifier: Modifier = Modifier) {
     val products by vm.products.collectAsState()
     val cart by vm.cart.collectAsState()
     val discountText by vm.discount.collectAsState()
+    val customer by vm.customer.collectAsState()
     val payment by vm.payment.collectAsState()
     val sales by vm.recentSales.collectAsState()
     val message by vm.message.collectAsState()
@@ -67,6 +69,14 @@ fun SalesScreen(vm: SaleViewModel, modifier: Modifier = Modifier) {
                 ) { Icon(Icons.Filled.Add, null); Spacer(Modifier.width(8.dp)); Text("Adicionar produto") }
             }
             if (lines.isNotEmpty()) {
+                item {
+                    OutlinedTextField(
+                        value = customer, onValueChange = { vm.customer.value = it },
+                        label = { Text("Nome do cliente (opcional)") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 item {
                     OutlinedTextField(
                         value = discountText, onValueChange = { vm.discount.value = it },
@@ -156,7 +166,7 @@ private fun SaleRow(s: Sale, onCancel: () -> Unit) {
                     formatMoney(s.totalAmount), style = MaterialTheme.typography.titleMedium,
                     textDecoration = if (cancelled) TextDecoration.LineThrough else null
                 )
-                Text("${formatDateTime(s.date)} · ${s.paymentMethod.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${s.customerName?.let { "$it · " } ?: ""}${formatDateTime(s.date)} · ${s.paymentMethod.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (cancelled) {
                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {

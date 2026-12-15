@@ -29,6 +29,7 @@ class SaleViewModel(app: Application) : AndroidViewModel(app) {
     // Carrinho: id do produto -> quantidade
     val cart = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val discount = MutableStateFlow("")
+    val customer = MutableStateFlow("")
     val payment = MutableStateFlow(PaymentMethod.DINHEIRO)
     val message = MutableStateFlow<String?>(null)
 
@@ -45,9 +46,10 @@ class SaleViewModel(app: Application) : AndroidViewModel(app) {
     fun confirm(lines: List<CartLine>, discountCents: Long) {
         viewModelScope.launch {
             try {
-                saleDao.registerSale(lines, discountCents, payment.value)
+                saleDao.registerSale(lines, discountCents, payment.value, customer.value)
                 cart.value = emptyMap()
                 discount.value = ""
+                customer.value = ""
                 message.value = "Venda registrada!"
             } catch (e: IllegalStateException) {
                 message.value = e.message

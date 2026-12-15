@@ -38,7 +38,9 @@ interface SaleDao {
 
     // Qualquer erro dentro da transação desfaz tudo
     @Transaction
-    suspend fun registerSale(lines: List<CartLine>, discount: Long, payment: PaymentMethod): Long {
+    suspend fun registerSale(
+        lines: List<CartLine>, discount: Long, payment: PaymentMethod, customerName: String? = null
+    ): Long {
         require(lines.isNotEmpty()) { "A venda não tem produtos" }
         val items = lines.map { line ->
             require(line.quantity > 0) { "Quantidade inválida" }
@@ -54,7 +56,8 @@ interface SaleDao {
         require(discount in 0..gross) { "Desconto inválido" }
         val saleId = insertSale(
             Sale(date = System.currentTimeMillis(), totalAmount = gross - discount,
-                discount = discount, paymentMethod = payment)
+                discount = discount, paymentMethod = payment,
+                customerName = customerName?.trim()?.takeIf { it.isNotEmpty() })
         )
         insertItems(items.map { it.copy(saleId = saleId) })
         return saleId

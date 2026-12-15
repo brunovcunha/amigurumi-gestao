@@ -39,7 +39,8 @@ data class Sale(
     val discount: Long,
     val paymentMethod: PaymentMethod,
     val status: SaleStatus = SaleStatus.COMPLETED,
-    val cancellationDate: Long? = null
+    val cancellationDate: Long? = null,
+    val customerName: String? = null
 )
 
 @Entity(

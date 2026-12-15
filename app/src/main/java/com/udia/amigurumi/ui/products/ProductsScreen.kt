@@ -149,7 +149,7 @@ private fun ProductCard(p: Product, onClick: () -> Unit, onDelete: () -> Unit) {
 }
 
 @Composable
-private fun ProductImage(fileName: String?, name: String, size: Dp, sample: Int) {
+internal fun ProductImage(fileName: String?, name: String, size: Dp, sample: Int) {
     val dir = File(LocalContext.current.filesDir, "images")
     val bitmap by produceState<ImageBitmap?>(null, fileName) {
         value = fileName?.let {
