@@ -13,6 +13,10 @@ interface SaleDao {
     @Query("SELECT * FROM sale ORDER BY date DESC")
     fun observeSales(): Flow<List<Sale>>
 
+    // Vendas dentro de um período: de (inclusive) até (exclusive), em milissegundos
+    @Query("SELECT * FROM sale WHERE date >= :from AND date < :to ORDER BY date DESC")
+    fun observeSalesBetween(from: Long, to: Long): Flow<List<Sale>>
+
     @Query("SELECT * FROM sale_item WHERE saleId = :saleId")
     suspend fun items(saleId: Long): List<SaleItem>
 
