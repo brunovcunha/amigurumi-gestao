@@ -10,8 +10,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.udia.amigurumi.ui.formatDateTime
 import com.udia.amigurumi.ui.formatMoney
+import com.udia.amigurumi.ui.theme.AmbarAlerta
+import com.udia.amigurumi.ui.theme.VerdeClaro
+import com.udia.amigurumi.ui.theme.VerdeEscuro
+import com.udia.amigurumi.ui.theme.VerdeFaturamento
+import com.udia.amigurumi.ui.theme.VerdeSuave
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -29,10 +35,10 @@ fun DashboardScreen(vm: DashboardViewModel, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+            Card(colors = CardDefaults.cardColors(containerColor = VerdeSuave)) {
                 Column(Modifier.padding(20.dp).fillMaxWidth()) {
                     Text("Faturamento · $monthName", style = MaterialTheme.typography.bodyMedium)
-                    Text(formatMoney(ui.revenue), style = MaterialTheme.typography.headlineMedium)
+                    Text(formatMoney(ui.revenue), style = MaterialTheme.typography.headlineMedium, color = VerdeEscuro)
                 }
             }
         }
@@ -44,7 +50,7 @@ fun DashboardScreen(vm: DashboardViewModel, modifier: Modifier = Modifier) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard("Lucro bruto estimado", formatMoney(ui.grossProfit), Modifier.weight(1f))
+                StatCard("Lucro bruto estimado", formatMoney(ui.grossProfit), Modifier.weight(1f), valueColor = if (ui.grossProfit >= 0) VerdeEscuro else Color.Unspecified)
                 StatCard("Valor do estoque", formatMoney(ui.stockValue), Modifier.weight(1f))
             }
         }
@@ -68,7 +74,7 @@ fun DashboardScreen(vm: DashboardViewModel, modifier: Modifier = Modifier) {
                             Box(
                                 Modifier.fillMaxWidth().height((90.dp * fraction).coerceAtLeast(3.dp))
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(if (i == 6) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary)
+                                    .background(if (i == 6) VerdeFaturamento else VerdeClaro)
                             )
                             Text(date.format(DateTimeFormatter.ofPattern("dd/MM")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -91,8 +97,8 @@ fun DashboardScreen(vm: DashboardViewModel, modifier: Modifier = Modifier) {
                         LinearProgressIndicator(
                             progress = { t.quantity.toFloat() / maxQty },
                             modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
-                            color = MaterialTheme.colorScheme.secondary,
-                            trackColor = MaterialTheme.colorScheme.secondaryContainer
+                            color = VerdeFaturamento,
+                            trackColor = VerdeSuave
                         )
                     }
                 }
@@ -105,7 +111,7 @@ fun DashboardScreen(vm: DashboardViewModel, modifier: Modifier = Modifier) {
                 ui.lowStock.forEach { p ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(p.name, Modifier.weight(1f), maxLines = 1)
-                        Text("${p.stockQuantity} (mín. ${p.minimumStock})", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${p.stockQuantity} (mín. ${p.minimumStock})", color = AmbarAlerta)
                     }
                 }
             }
@@ -120,7 +126,7 @@ fun DashboardScreen(vm: DashboardViewModel, modifier: Modifier = Modifier) {
                             "${s.customerName?.let { "$it · " } ?: ""}${formatDateTime(s.date)}",
                             Modifier.weight(1f), maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(formatMoney(s.totalAmount))
+                        Text(formatMoney(s.totalAmount), color = VerdeEscuro)
                     }
                 }
             }
@@ -129,7 +135,7 @@ fun DashboardScreen(vm: DashboardViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier) {
+private fun StatCard(label: String, value: String, modifier: Modifier, valueColor: Color = Color.Unspecified) {
     Card(
         modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -137,7 +143,7 @@ private fun StatCard(label: String, value: String, modifier: Modifier) {
     ) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleLarge)
+            Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor)
         }
     }
 }

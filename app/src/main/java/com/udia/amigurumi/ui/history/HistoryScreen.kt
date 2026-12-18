@@ -1,5 +1,8 @@
 package com.udia.amigurumi.ui.history
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -12,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -20,6 +24,9 @@ import com.udia.amigurumi.data.SaleItem
 import com.udia.amigurumi.data.SaleStatus
 import com.udia.amigurumi.ui.formatDateTime
 import com.udia.amigurumi.ui.formatMoney
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -159,6 +166,19 @@ private fun StatusBadge(text: String) {
 private fun SaleDetail(vm: HistoryViewModel, sale: Sale, onDismiss: () -> Unit, onCancel: () -> Unit) {
     val items by produceState<List<SaleItem>>(emptyList(), sale.id) { value = vm.items(sale.id) }
     val cancelled = sale.status == SaleStatus.CANCELLED
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) scope.launch(Dispatchers.IO) {
+            val ok = try {
+                context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(ReceiptPdf.bytes(sale, items)) }
+                true
+            } catch (e: Exception) { false }
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, if (ok) "Recibo salvo em PDF." else "Não foi possível salvar o recibo.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -190,6 +210,17 @@ private fun SaleDetail(vm: HistoryViewModel, sale: Sale, onDismiss: () -> Unit, 
             DetailRow("Desconto", "- " + formatMoney(sale.discount))
             DetailRow("Total", formatMoney(sale.totalAmount), bold = true)
 
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { savePdf.launch("recibo-venda-${sale.id}.pdf") },
+                    enabled = items.isNotEmpty(), modifier = Modifier.weight(1f)
+                ) { Text("Exportar PDF") }
+                Button(
+                    onClick = { ReceiptPdf.print(context, sale, items) },
+                    enabled = items.isNotEmpty(), modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+                ) { Text("Imprimir") }
+            }
             if (!cancelled) OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Cancelar venda") }
             Spacer(Modifier.height(16.dp))
         }

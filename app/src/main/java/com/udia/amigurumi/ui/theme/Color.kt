@@ -10,3 +10,10 @@ val Branco = Color(0xFFFFFFFF)
 val OffWhite = Color(0xFFFAF8FA)
 val Cinza = Color(0xFF77717A)
 val Grafite = Color(0xFF39343B)
+
+// Cores do Dashboard: verdes suaves para o que é dinheiro entrando, âmbar para alertas
+val VerdeFaturamento = Color(0xFF4E9E7C)
+val VerdeClaro = Color(0xFFA8D5C1)
+val VerdeSuave = Color(0xFFDCEFE5)
+val VerdeEscuro = Color(0xFF2E6B50)
+val AmbarAlerta = Color(0xFF9A6B14)
