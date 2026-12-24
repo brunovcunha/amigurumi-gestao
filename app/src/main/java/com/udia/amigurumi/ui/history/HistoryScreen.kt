@@ -4,6 +4,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -22,7 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.udia.amigurumi.data.Sale
 import com.udia.amigurumi.data.SaleItem
 import com.udia.amigurumi.data.SaleStatus
+import com.udia.amigurumi.ui.EmptyState
 import com.udia.amigurumi.ui.formatDateTime
+import com.udia.amigurumi.ui.theme.VerdeEscuro
+import com.udia.amigurumi.ui.theme.VerdeSuave
 import com.udia.amigurumi.ui.formatMoney
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,17 +71,15 @@ fun HistoryScreen(vm: HistoryViewModel, modifier: Modifier = Modifier) {
                 }
             }
             if (sales.isEmpty()) {
-                Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
-                    Text("Nenhuma venda neste período.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                }
+                EmptyState(Icons.Filled.DateRange, "Nenhuma venda aqui", "Não há vendas neste período. Tente outro filtro.")
             } else LazyColumn(
                 contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = VerdeSuave)) {
                         Column(Modifier.padding(16.dp).fillMaxWidth()) {
-                            Text(formatMoney(completed.sumOf { it.totalAmount }), style = MaterialTheme.typography.headlineSmall)
+                            Text(formatMoney(completed.sumOf { it.totalAmount }), style = MaterialTheme.typography.headlineSmall, color = VerdeEscuro)
                             val n = completed.size
                             Text(
                                 "$n ${if (n == 1) "venda concluída" else "vendas concluídas"}" +
@@ -86,7 +89,7 @@ fun HistoryScreen(vm: HistoryViewModel, modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                items(sales, key = { it.id }) { s -> HistoryRow(s, onClick = { selectedId = s.id }) }
+                items(sales, key = { it.id }) { s -> HistoryRow(s, Modifier.animateItem(), onClick = { selectedId = s.id }) }
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -102,7 +105,7 @@ fun HistoryScreen(vm: HistoryViewModel, modifier: Modifier = Modifier) {
             onDismissRequest = { toCancel = null },
             title = { Text("Cancelar venda?") },
             text = { Text("Venda de ${formatDateTime(s.date)} (${formatMoney(s.totalAmount)}). As quantidades voltam ao estoque.") },
-            confirmButton = { TextButton({ vm.cancel(s.id); toCancel = null }) { Text("Cancelar venda") } },
+            confirmButton = { TextButton({ vm.cancel(s.id); toCancel = null; selectedId = null }) { Text("Cancelar venda") } },
             dismissButton = { TextButton({ toCancel = null }) { Text("Voltar") } }
         )
     }
@@ -131,10 +134,11 @@ private fun rangeLabel(range: Pair<Long, Long>): String {
 }
 
 @Composable
-private fun HistoryRow(s: Sale, onClick: () -> Unit) {
+private fun HistoryRow(s: Sale, modifier: Modifier, onClick: () -> Unit) {
     val cancelled = s.status == SaleStatus.CANCELLED
     Card(
         onClick = onClick,
+        modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {

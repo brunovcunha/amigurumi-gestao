@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.udia.amigurumi.data.AppDatabase
 import com.udia.amigurumi.data.Category
 import com.udia.amigurumi.data.Product
+import com.udia.amigurumi.ui.loadBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,30 +65,7 @@ class ProductViewModel(app: Application) : AndroidViewModel(app) {
     /** Copia a foto para dentro do app, reduzida (máx. ~800 px) e já na orientação certa. */
     private fun copyPhoto(uri: Uri): String? {
         return try {
-            val resolver = getApplication<Application>().contentResolver
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 800) sample *= 2
-            var bmp = resolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-            } ?: return null
-            val degrees = resolver.openInputStream(uri)?.use {
-                when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                    else -> 0f
-                }
-            } ?: 0f
-            val scale = 800f / max(bmp.width, bmp.height)
-            if (degrees != 0f || scale < 1f) {
-                val matrix = Matrix().apply {
-                    postRotate(degrees)
-                    if (scale < 1f) postScale(scale, scale)
-                }
-                bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
-            }
+            val bmp = loadBitmap(getApplication<Application>().contentResolver, uri, 800) ?: return null
             imagesDir.mkdirs()
             val name = UUID.randomUUID().toString() + ".jpg"
             File(imagesDir, name).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }

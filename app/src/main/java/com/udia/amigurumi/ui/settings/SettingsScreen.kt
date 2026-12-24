@@ -11,10 +11,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.udia.amigurumi.ui.formatDateTime
+import com.udia.amigurumi.ui.security.SecurityCard
+import com.udia.amigurumi.ui.security.SecurityViewModel
 import java.time.LocalDate
 
 @Composable
-fun SettingsScreen(vm: BackupViewModel, onRestored: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(vm: BackupViewModel, security: SecurityViewModel, onRestored: () -> Unit, modifier: Modifier = Modifier) {
     val busy by vm.busy.collectAsState()
     val message by vm.message.collectAsState()
     val last by vm.lastBackup.collectAsState()
@@ -63,6 +65,7 @@ fun SettingsScreen(vm: BackupViewModel, onRestored: () -> Unit, modifier: Modifi
                     ) { Text("Restaurar backup") }
                 }
             }
+            SecurityCard(security)
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }

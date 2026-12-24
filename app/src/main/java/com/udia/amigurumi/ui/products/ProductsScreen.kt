@@ -17,6 +17,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
@@ -36,6 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.udia.amigurumi.data.Category
 import com.udia.amigurumi.data.Product
+import com.udia.amigurumi.ui.EmptyState
+import com.udia.amigurumi.ui.loadBitmap
 import com.udia.amigurumi.ui.formatMoney
 import com.udia.amigurumi.ui.moneyInput
 import com.udia.amigurumi.ui.parseMoney
@@ -70,19 +73,16 @@ fun ProductsScreen(vm: ProductViewModel, modifier: Modifier = Modifier) {
             }
             when {
                 state == null -> {}
-                state.items.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), Alignment.Center) {
-                    Text(
-                        if (state.totalCount == 0) "Nenhum produto ainda.\nToque em + para cadastrar o primeiro."
-                        else "Nenhum produto encontrado.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
-                    )
-                }
+                state.items.isEmpty() -> if (state.totalCount == 0) EmptyState(
+                    Icons.AutoMirrored.Filled.List, "Nenhum produto ainda", "Cadastre o primeiro para começar a controlar o estoque.",
+                    actionLabel = "Cadastrar produto", onAction = { editingId = 0L }
+                ) else EmptyState(Icons.Filled.Search, "Nada encontrado", "Nenhum produto combina com a busca ou o filtro.")
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(state.items, key = { it.id }) { p ->
-                        ProductCard(p, onClick = { editingId = p.id }, onDelete = { toDelete = p })
+                        ProductCard(p, Modifier.animateItem(), onClick = { editingId = p.id }, onDelete = { toDelete = p })
                     }
                 }
             }
@@ -118,10 +118,11 @@ fun ProductsScreen(vm: ProductViewModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ProductCard(p: Product, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun ProductCard(p: Product, modifier: Modifier, onClick: () -> Unit, onDelete: () -> Unit) {
     val lowStock = p.stockQuantity <= p.minimumStock
     Card(
         onClick = onClick,
+        modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -149,11 +150,13 @@ private fun ProductCard(p: Product, onClick: () -> Unit, onDelete: () -> Unit) {
 }
 
 @Composable
-internal fun ProductImage(fileName: String?, name: String, size: Dp, sample: Int) {
-    val dir = File(LocalContext.current.filesDir, "images")
-    val bitmap by produceState<ImageBitmap?>(null, fileName) {
-        value = fileName?.let {
-            withContext(Dispatchers.IO) {
+internal fun ProductImage(fileName: String?, name: String, size: Dp, sample: Int, previewUri: Uri? = null) {
+    val context = LocalContext.current
+    val dir = File(context.filesDir, "images")
+    val bitmap by produceState<ImageBitmap?>(null, fileName, previewUri) {
+        value = withContext(Dispatchers.IO) {
+            if (previewUri != null) loadBitmap(context.contentResolver, previewUri, 240)?.asImageBitmap()
+            else fileName?.let {
                 BitmapFactory.decodeFile(File(dir, it).path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
             }
         }
@@ -202,7 +205,7 @@ private fun ProductForm(existing: Product?, onDismiss: () -> Unit, onSave: (Prod
             Text(if (existing == null) "Novo produto" else "Editar produto", style = MaterialTheme.typography.titleLarge)
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ProductImage(if (removePhoto) null else existing?.imagePath, name.ifBlank { "?" }, 72.dp, sample = 2)
+                ProductImage(if (removePhoto) null else existing?.imagePath, name.ifBlank { "?" }, 72.dp, sample = 2, previewUri = photo)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Button(
